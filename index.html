@@ -48,6 +48,7 @@ button:disabled{opacity:.5}
 <!-- ===== SUPIR ===== -->
 <section id="vSupir">
  <div class="card" id="form">
+  <div class="row"><div><label for="tgl">Tanggal</label><input type="date" id="tgl"></div><div><label for="jam">Jam</label><input type="time" id="jam"></div></div>
   <label for="supir">Nama supir</label><select id="supir"></select>
   <label for="kenek">Nama kenek</label><select id="kenek"></select>
   <label for="tb">Tujuan / nama TB</label>
@@ -67,7 +68,7 @@ button:disabled{opacity:.5}
   <div class="row"><button class="g" id="salin">Salin teks</button><button id="bagi">Bagikan 3 foto ke WA</button></div>
   <button class="w g" id="baru" style="margin-top:8px">Input kiriman baru</button>
  </div>
- <div class="card"><b>Riwayat hari ini</b><div id="riwayat" class="mut">Pilih nama supir.</div></div>
+ <div class="card"><b id="rjudul">Riwayat hari ini</b><div id="riwayat" class="mut">Pilih nama supir.</div></div>
 </section>
 
 <!-- ===== ADMIN ===== -->
@@ -92,7 +93,9 @@ const get = p => fetch(API + '?' + new URLSearchParams(p)).then(r => r.json());
 const post = d => fetch(API, {method: 'POST', body: JSON.stringify(d)}).then(r => r.json());
 const fill = (el, arr, extra = []) => el.innerHTML = [...extra, ...arr].map(x => `<option>${esc(x)}</option>`).join('');
 
+const skrg = () => { $('tgl').value = new Date().toLocaleDateString('sv-SE'); $('jam').value = new Date().toTimeString().slice(0, 5); };
 async function init() {
+  skrg();
   M = await get({action: 'init'});
   fill($('supir'), M.supir, ['']); fill($('kenek'), M.kenek, ['Tanpa Kenek']);
   $('fotos').innerHTML = LABEL.map((l, i) => `<label id="f${i}"><span>${l}</span><input type="file" accept="image/*" capture="environment" data-i="${i}"></label>`).join('');
@@ -128,18 +131,21 @@ $('tb').oninput = () => {
 // ---- kirim ----
 const galat = m => { $('err').textContent = m; $('err').classList.toggle('hide', !m); };
 $('supir').onchange = async () => {
-  const s = $('supir').value; if (!s) return;
-  const r = await get({action: 'riwayat', supir: s});
+  const s = $('supir').value, t = $('tgl').value; if (!s) return;
+  const r = await get({action: 'riwayat', supir: s, tanggal: t});
+  $('rjudul').textContent = t === new Date().toLocaleDateString('sv-SE') ? 'Riwayat hari ini' : 'Riwayat ' + t;
   $('riwayat').innerHTML = r.length ? r.map(x => `<div class="item"><span>${esc(x.Waktu)} ${esc(x.TB)}</span><span class="st-${x.Status}">${x.Status}</span></div>`).join('') : 'Belum ada kiriman hari ini.';
 };
+$('tgl').onchange = () => $('supir').onchange();
 $('kirim').onclick = async () => {
   galat('');
   if (!$('supir').value) return galat('Pilih nama supir.');
+  if (!$('tgl').value || !$('jam').value) return galat('Isi tanggal dan jam.');
   if (!tbPilih) return galat('Pilih TB dari daftar yang muncul.');
   if (foto.some(f => !f)) return galat('Ambil ketiga foto dulu.');
   $('kirim').disabled = true; $('kirim').textContent = 'Mengirim...';
   try {
-    const d = {action: 'kirim', supir: $('supir').value, kenek: $('kenek').value, tb: tbPilih, pembayaran: $('bayar').value, keterangan: $('ket').value.trim(), foto: foto.map(f => f.b64)};
+    const d = {action: 'kirim', tanggal: $('tgl').value, jam: $('jam').value, supir: $('supir').value, kenek: $('kenek').value, tb: tbPilih, pembayaran: $('bayar').value, keterangan: $('ket').value.trim(), foto: foto.map(f => f.b64)};
     const r = await post(d); if (r.error) throw new Error(r.error);
     files = foto.map((f, i) => new File([f.blob], `${i + 1}_${LABEL[i].slice(3).replace(/ /g, '_')}.jpg`, {type: 'image/jpeg'}));
     const kn = d.kenek === 'Tanpa Kenek' ? '' : ' / ' + d.kenek;
@@ -155,6 +161,7 @@ $('bagi').onclick = async () => {
   catch (e) { if (e.name !== 'AbortError') alert('Browser ini tidak bisa membagikan foto. Gunakan Chrome di HP.'); }
 };
 $('baru').onclick = () => {
+  skrg();
   foto = [null, null, null]; tbPilih = ''; $('tb').value = ''; $('ket').value = '';
   document.querySelectorAll('#fotos label').forEach(l => { l.classList.remove('done'); l.querySelector('img')?.remove(); });
   $('salin').textContent = 'Salin teks'; $('hasil').classList.add('hide'); $('form').classList.remove('hide');
