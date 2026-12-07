@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiriman Supir</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#e8ebed;--card:#fff;--ink:#1c2226;--mut:#5d6870;--ac:#0a6a86;--ok:#1f7a45;--no:#b3261e;--warn:#fff1c2;--ln:#cfd5d9}
+@media(prefers-color-scheme:dark){:root{--bg:#14181b;--card:#1e2428;--ink:#e8ecee;--mut:#9aa6ae;--ac:#4fb7d6;--ok:#58c385;--no:#ff8a80;--warn:#4a3d10;--ln:#323b41}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:16px/1.4 Archivo,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--ink);color:var(--bg)}
+header h1{font-size:19px;font-weight:800;margin:0}
+main{max-width:560px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 4px}label:first-child{margin-top:0}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:12px;border:1px solid var(--ln);border-radius:8px;background:var(--card)}
+button{border:0;border-radius:8px;padding:13px 16px;font-weight:600;background:var(--ac);color:#fff;cursor:pointer}
+button.g{background:transparent;border:1px solid currentColor;color:var(--ac)}
+button.ok{background:var(--ok)}button.no{background:var(--no)}button.w{width:100%}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fotos label{margin:0;aspect-ratio:3/4;border:2px dashed var(--ln);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:13px;cursor:pointer;overflow:hidden;position:relative}
+.fotos label.done{border-style:solid;border-color:var(--ok)}
+.fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fotos input{display:none}
+.fotos span{position:relative;background:var(--card);padding:2px 6px;border-radius:4px}
+#sug{border:1px solid var(--ln);border-radius:8px;margin-top:4px;background:var(--card);max-height:220px;overflow:auto}
+#sug div{padding:11px 12px;border-bottom:1px solid var(--ln)}
+.msg{padding:10px;border-radius:8px;background:var(--warn);margin-top:10px}
+.item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln)}
+.st-Disetujui{color:var(--ok);font-weight:600}.st-Ditolak{color:var(--no);font-weight:600}.st-Menunggu{color:var(--mut)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--ln);white-space:nowrap}.tabs button.on{background:var(--ac);color:#fff}
+.retur{background:var(--warn);border-color:#d9a400}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;cursor:zoom-in}
+#zoom{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}#zoom img{max-width:100%;max-height:100%}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+.hide{display:none!important}.mut{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1 id="judul">Kiriman Supir</h1><button class="g" id="btnAdmin" style="color:var(--bg)">Admin</button></header>
+<main>
+<!-- ===== SUPIR ===== -->
+<section id="vSupir">
+ <div class="card" id="form">
+  <label for="supir">Nama supir</label><select id="supir"></select>
+  <label for="kenek">Nama kenek</label><select id="kenek"></select>
+  <label for="tb">Tujuan / nama TB</label>
+  <input id="tb" autocomplete="off" placeholder="Ketik untuk mencari TB"><div id="sug" class="hide"></div>
+  <label for="bayar">Metode pembayaran</label>
+  <select id="bayar"><option>Cash</option><option>TF</option><option>Cash + TF</option><option>Giro</option><option>Tempo</option></select>
+  <label for="ket">Keterangan (opsional)</label><input id="ket" placeholder="Contoh: ada retur 5 sak">
+  <label>Foto</label>
+  <div class="fotos" id="fotos"></div>
+  <div class="msg hide" id="err"></div>
+  <button class="w" id="kirim" style="margin-top:14px">Kirim</button>
+ </div>
+ <div class="card hide" id="hasil">
+  <b>Kiriman tersimpan.</b>
+  <p class="mut">Teks sudah disalin. Kirim foto ke grup lewat tombol di bawah.</p>
+  <pre id="teks" style="white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-radius:8px"></pre>
+  <div class="row"><button class="g" id="salin">Salin teks</button><button id="bagi">Bagikan 3 foto ke WA</button></div>
+  <button class="w g" id="baru" style="margin-top:8px">Input kiriman baru</button>
+ </div>
+ <div class="card"><b>Riwayat hari ini</b><div id="riwayat" class="mut">Pilih nama supir.</div></div>
+</section>
+
+<!-- ===== ADMIN ===== -->
+<section id="vAdmin" class="hide">
+ <div class="tabs" id="tabs"></div>
+ <div id="pAntrean"></div>
+ <div id="pRekap" class="hide"></div>
+ <div id="pManual" class="hide"></div>
+ <div id="pMaster" class="hide"></div>
+</section>
+</main>
+<div id="zoom"><img alt=""></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbw0EjydozL81ASWM9FazSjvwDpVp4dDAwTh-eBAQpb3SVyhc1sVyHlAMzxj6Yzh9B_xRA/exec';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LABEL = ['1. Tiba', '2. Mau bongkar', '3. Selesai bongkar'];
+let M = {supir: [], kenek: [], tb: []}, tbPilih = '', foto = [null, null, null], files = [], pin = '';
+
+const get = p => fetch(API + '?' + new URLSearchParams(p)).then(r => r.json());
+const post = d => fetch(API, {method: 'POST', body: JSON.stringify(d)}).then(r => r.json());
+const fill = (el, arr, extra = []) => el.innerHTML = [...extra, ...arr].map(x => `<option>${esc(x)}</option>`).join('');
+
+async function init() {
+  M = await get({action: 'init'});
+  fill($('supir'), M.supir, ['']); fill($('kenek'), M.kenek, ['Tanpa Kenek']);
+  $('fotos').innerHTML = LABEL.map((l, i) => `<label id="f${i}"><span>${l}</span><input type="file" accept="image/*" capture="environment" data-i="${i}"></label>`).join('');
+  document.querySelectorAll('#fotos input').forEach(inp => inp.onchange = () => ambilFoto(inp));
+}
+
+// ---- foto: kompres + stempel ----
+async function ambilFoto(inp) {
+  const i = +inp.dataset.i, f = inp.files[0]; if (!f) return;
+  const bmp = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = bmp.width * k; c.height = bmp.height * k;
+  const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, c.width, c.height);
+  const t = new Date().toLocaleString('id-ID', {dateStyle: 'short', timeStyle: 'medium'}).replace(/\./g, ':');
+  const info = `${LABEL[i].slice(3)} | ${t} | ${$('supir').value} | ${tbPilih || '-'}`;
+  const h = Math.max(22, c.width / 28); x.font = `600 ${h * .7}px sans-serif`;
+  x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, c.height - h * 1.4, c.width, h * 1.4);
+  x.fillStyle = '#fff'; x.fillText(info, h * .4, c.height - h * .45, c.width - h * .8);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .7));
+  const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+  foto[i] = {blob, b64};
+  const lb = $('f' + i); lb.classList.add('done'); lb.querySelector('img')?.remove();
+  const im = new Image(); im.src = URL.createObjectURL(blob); lb.prepend(im);
+}
+
+// ---- autocomplete TB ----
+$('tb').oninput = () => {
+  tbPilih = ''; const q = $('tb').value.toLowerCase().trim(), s = $('sug');
+  const hit = q ? M.tb.filter(t => t.toLowerCase().includes(q)).slice(0, 8) : [];
+  s.innerHTML = hit.map(t => `<div>${esc(t)}</div>`).join(''); s.classList.toggle('hide', !hit.length);
+  s.querySelectorAll('div').forEach((d, i) => d.onclick = () => { tbPilih = hit[i]; $('tb').value = hit[i]; s.classList.add('hide'); });
+};
+
+// ---- kirim ----
+const galat = m => { $('err').textContent = m; $('err').classList.toggle('hide', !m); };
+$('supir').onchange = async () => {
+  const s = $('supir').value; if (!s) return;
+  const r = await get({action: 'riwayat', supir: s});
+  $('riwayat').innerHTML = r.length ? r.map(x => `<div class="item"><span>${esc(x.Waktu)} ${esc(x.TB)}</span><span class="st-${x.Status}">${x.Status}</span></div>`).join('') : 'Belum ada kiriman hari ini.';
+};
+$('kirim').onclick = async () => {
+  galat('');
+  if (!$('supir').value) return galat('Pilih nama supir.');
+  if (!tbPilih) return galat('Pilih TB dari daftar yang muncul.');
+  if (foto.some(f => !f)) return galat('Ambil ketiga foto dulu.');
+  $('kirim').disabled = true; $('kirim').textContent = 'Mengirim...';
+  try {
+    const d = {action: 'kirim', supir: $('supir').value, kenek: $('kenek').value, tb: tbPilih, pembayaran: $('bayar').value, keterangan: $('ket').value.trim(), foto: foto.map(f => f.b64)};
+    const r = await post(d); if (r.error) throw new Error(r.error);
+    files = foto.map((f, i) => new File([f.blob], `${i + 1}_${LABEL[i].slice(3).replace(/ /g, '_')}.jpg`, {type: 'image/jpeg'}));
+    const kn = d.kenek === 'Tanpa Kenek' ? '' : ' / ' + d.kenek;
+    $('teks').textContent = [`${d.supir}${kn}`, d.tb, d.pembayaran, d.keterangan && 'Ket: ' + d.keterangan].filter(Boolean).join('\n');
+    try { await navigator.clipboard.writeText($('teks').textContent); } catch (e) {}
+    $('form').classList.add('hide'); $('hasil').classList.remove('hide'); $('supir').onchange();
+  } catch (e) { galat('Gagal kirim: ' + e.message + '. Cek sinyal lalu coba lagi.'); }
+  $('kirim').disabled = false; $('kirim').textContent = 'Kirim';
+};
+$('salin').onclick = () => navigator.clipboard.writeText($('teks').textContent).then(() => $('salin').textContent = 'Tersalin');
+$('bagi').onclick = async () => {
+  try { await navigator.share({files, text: $('teks').textContent}); }
+  catch (e) { if (e.name !== 'AbortError') alert('Browser ini tidak bisa membagikan foto. Gunakan Chrome di HP.'); }
+};
+$('baru').onclick = () => {
+  foto = [null, null, null]; tbPilih = ''; $('tb').value = ''; $('ket').value = '';
+  document.querySelectorAll('#fotos label').forEach(l => { l.classList.remove('done'); l.querySelector('img')?.remove(); });
+  $('salin').textContent = 'Salin teks'; $('hasil').classList.add('hide'); $('form').classList.remove('hide');
+};
+
+// ================= ADMIN =================
+$('btnAdmin').onclick = async () => {
+  if (!$('vAdmin').classList.contains('hide')) { $('vAdmin').classList.add('hide'); $('vSupir').classList.remove('hide'); $('btnAdmin').textContent = 'Admin'; pin = ''; return; }
+  const p = prompt('PIN admin'); if (!p) return;
+  const r = await get({action: 'antrean', pin: p}); if (r.error) return alert(r.error);
+  pin = p; $('vSupir').classList.add('hide'); $('vAdmin').classList.remove('hide'); $('btnAdmin').textContent = 'Keluar';
+  tab('Antrean');
+};
+const TABS = ['Antrean', 'Rekap', 'Manual', 'Master'];
+function tab(n) {
+  $('tabs').innerHTML = TABS.map(t => `<button class="${t === n ? 'on' : ''}" onclick="tab('${t}')">${t === 'Antrean' ? 'Verifikasi' : t === 'Rekap' ? 'Rekap mingguan' : t === 'Manual' ? 'Input manual' : 'Master data'}</button>`).join('');
+  TABS.forEach(t => $('p' + t).classList.toggle('hide', t !== n));
+  ({Antrean: antrean, Rekap: rekap, Manual: manual, Master: master})[n]();
+}
+const thumb = id => id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1000` : '';
+const opt = (arr, v) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+
+async function antrean() {
+  const el = $('pAntrean'); el.innerHTML = '<p class="mut">Memuat...</p>';
+  const r = await get({action: 'antrean', pin});
+  el.innerHTML = r.length ? '' : '<p class="mut">Tidak ada kiriman yang menunggu.</p>';
+  r.forEach(k => {
+    const d = document.createElement('div'); d.className = 'card' + (k.Keterangan ? ' retur' : '');
+    d.innerHTML = `<b>${esc(k.Supir)}</b> <span class="mut">${esc(k.Tanggal)} ${esc(k.Waktu)}</span>
+    <div class="thumbs">${[k.Foto1, k.Foto2, k.Foto3].map(f => `<img src="${thumb(f)}" data-f="${f}" alt="Foto">`).join('')}</div>
+    <label>TB</label><input list="dlTb" class="a-tb" value="${esc(k.TB)}">
+    <label>Kenek</label><select class="a-kn">${opt(['Tanpa Kenek', ...M.kenek], k.Kenek)}</select>
+    <label>Pembayaran</label><select class="a-by">${opt(['Cash', 'TF', 'Cash + TF', 'Giro', 'Tempo'], k.Pembayaran)}</select>
+    <label>Keterangan</label><input class="a-kt" value="${esc(k.Keterangan)}">
+    <label>Poin</label><input type="number" inputmode="decimal" class="a-pn" value="1">
+    <div class="row" style="margin-top:12px"><button class="no">Tolak</button><button class="ok">Setujui</button></div>`;
+    d.querySelectorAll('img').forEach(im => im.onclick = () => { $('zoom').querySelector('img').src = thumb(im.dataset.f).replace('w1000', 'w2000'); $('zoom').style.display = 'flex'; });
+    const kirim = st => async () => {
+      d.querySelectorAll('button').forEach(b => b.disabled = true);
+      const r = await post({action: 'verifikasi', pin, id: k.ID, status: st, poin: +d.querySelector('.a-pn').value || 0, TB: d.querySelector('.a-tb').value, Kenek: d.querySelector('.a-kn').value, Pembayaran: d.querySelector('.a-by').value, Keterangan: d.querySelector('.a-kt').value});
+      r.error ? alert(r.error) : d.remove();
+    };
+    d.querySelector('.no').onclick = kirim('Ditolak'); d.querySelector('.ok').onclick = kirim('Disetujui');
+    el.append(d);
+  });
+  if (!$('dlTb')) document.body.insertAdjacentHTML('beforeend', `<datalist id="dlTb">${M.tb.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`);
+}
+$('zoom').onclick = () => $('zoom').style.display = 'none';
+
+async function rekap(tgl = new Date().toLocaleDateString('sv-SE')) {
+  const el = $('pRekap'); el.innerHTML = '<p class="mut">Memuat...</p>';
+  const r = await get({action: 'rekap', pin, tanggal: tgl});
+  el.innerHTML = `<div class="card"><label>Pilih tanggal dalam minggu</label><input type="date" id="rTgl" value="${tgl}">
+  <p class="mut">Minggu ${r.mulai} s/d ${r.akhir} (Senin–Minggu). Rata-rata dihitung dari hari masuk saja.</p>
+  <div class="scroll"><table><tr><th>Supir</th><th>Armada</th><th>Rit</th><th>Poin</th><th>Hari</th><th>Rata/hari</th><th>Target</th></tr>
+  ${r.data.map(x => `<tr><td>${esc(x.supir)}</td><td>${esc(x.armada)}</td><td>${x.rit}</td><td>${x.poin}</td><td>${x.jumlahHari}</td><td>${x.rataHarian}</td><td style="color:${x.poin >= x.target ? 'var(--ok)' : 'inherit'}">${x.poin}/${x.target}</td></tr>`).join('')}</table></div></div>`;
+  $('rTgl').onchange = e => rekap(e.target.value);
+}
+
+function manual() {
+  $('pManual').innerHTML = `<div class="card"><p class="mut">Cadangan jika HP supir bermasalah. Satu isian = satu rit.</p>
+  <label>Tanggal</label><input type="date" id="mTgl" value="${new Date().toLocaleDateString('sv-SE')}">
+  <label>Supir</label><select id="mSp">${opt(M.supir)}</select>
+  <label>Poin</label><input type="number" id="mPn" inputmode="decimal" value="1">
+  <button class="w" id="mOk" style="margin-top:12px">Simpan rit</button></div>`;
+  $('mOk').onclick = async () => { const r = await post({action: 'manual', pin, tanggal: $('mTgl').value, supir: $('mSp').value, poin: +$('mPn').value || 0}); alert(r.error || 'Tersimpan'); };
+}
+
+async function master() {
+  const r = await get({action: 'master', pin});
+  const blok = (sheet, judul, namaKey, extra) => `<div class="card"><b>${judul}</b>
+  ${r[sheet].map(x => `<div class="item"><span>${esc(x[namaKey])} <span class="mut">${esc(x.Armada || '')}</span></span>${x.Status !== undefined ? `<button class="g" onclick="ubah('${sheet}','${esc(x[namaKey])}','${x.Status === 'Nonaktif' ? 'Aktif' : 'Nonaktif'}')">${x.Status === 'Nonaktif' ? 'Aktifkan' : 'Nonaktifkan'}</button>` : ''}</div>`).join('')}
+  <div class="row" style="margin-top:10px"><input id="n_${sheet}" placeholder="Nama baru">${extra || ''}<button onclick="tambah('${sheet}')">Tambah</button></div></div>`;
+  $('pMaster').innerHTML = blok('Master_Supir', 'Supir', 'Nama', '<select id="a_Master_Supir"><option>Kecil</option><option>Engkel</option><option>Double</option></select>')
+    + blok('Master_Kenek', 'Kenek', 'Nama') + blok('Master_TB', 'Toko bangunan', 'Nama TB') + '<p class="mut">Untuk tempel massal TB, buka langsung sheet Master_TB di Google Sheets.</p>';
+}
+async function tambah(sheet) {
+  const n = $('n_' + sheet).value.trim(); if (!n) return;
+  const row = sheet === 'Master_Supir' ? [n, $('a_Master_Supir').value, '', 'Aktif'] : sheet === 'Master_Kenek' ? [n, 'Aktif'] : [n];
+  await post({action: 'master_tambah', pin, sheet, row}); M = await get({action: 'init'}); master();
+}
+async function ubah(sheet, nama, status) { await post({action: 'master_status', pin, sheet, nama, status}); M = await get({action: 'init'}); master(); }
+
+init().catch(() => galat('Gagal memuat data. Cek URL API di index.html dan sinyal.'));
+</script>
+</body>
+</html>
